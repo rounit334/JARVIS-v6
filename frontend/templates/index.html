@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #ff1a1a;
+            --gold: #FFD700;
+            --blue: #00bfff;
+            --bg: #020008;
+            --panel: rgba(10, 0, 20, 0.85);
+            --border: rgba(255, 215, 0, 0.2);
+            --text: #e0e0e0;
+            --glow: #ff1a1a;
+        }
+
+        /* ── THEMES ── */
+        body.theme-ironman { --primary: #ff1a1a; --gold: #FFD700; --blue: #FF6600; --glow: #ff1a1a; --bg: #080000; }
+        body.theme-jarvis  { --primary: #00bfff; --gold: #00ffff; --blue: #0080ff; --glow: #00bfff; --bg: #000810; }
+        body.theme-morgan  { --primary: #ff69b4; --gold: #ffb6c1; --blue: #da70d6; --glow: #ff69b4; --bg: #080010; }
+        body.theme-friday  { --primary: #00ff88; --gold: #aaff00; --blue: #00ffcc; --glow: #00ff88; --bg: #000a04; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Courier New', monospace;
+            height: 100vh;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+
+        /* ── STAR FIELD ── */
+        .stars {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle linear infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+
+        /* ── GRID BG ── */
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image:
+                linear-gradient(rgba(255,30,0,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,30,0,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── MAIN LAYOUT ── */
+        .container {
+            position: relative;
+            z-index: 1;
+            height: 100vh;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            grid-template-columns: 280px 1fr 280px;
+            gap: 8px;
+            padding: 8px;
+        }
+
+        /* ── HEADER ── */
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--border);
+            position: relative;
+        }
+        .header-accent {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), var(--gold), var(--primary), transparent);
+            animation: scanline 3s linear infinite;
+        }
+        @keyframes scanline {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+        .header h1 {
+            font-size: 2.4rem;
+            letter-spacing: 0.8rem;
+            background: linear-gradient(135deg, var(--primary), var(--gold), var(--blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 900;
+        }
+        .header p {
+            font-size: 0.6rem;
+            color: rgba(255,255,255,0.5);
+            letter-spacing: 0.3rem;
+            margin-top: 2px;
+        }
+        .header-status {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .status-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #00ff88;
+            box-shadow: 0 0 6px #00ff88;
+            animation: pulse-dot 2s infinite;
+        }
+        @keyframes pulse-dot { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+        .status-text {
+            font-size: 0.55rem;
+            color: rgba(255,255,255,0.6);
+            letter-spacing: 0.15rem;
+        }
+
+        /* ── PANELS ── */
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+        }
+        .panel-title {
+            font-size: 0.55rem;
+            letter-spacing: 0.2rem;
+            color: var(--gold);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        /* ── LEFT PANEL ── */
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* System Stats */
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 0.62rem;
+        }
+        .stat-label { color: rgba(255,255,255,0.5); }
+        .stat-val { color: var(--gold); font-weight: bold; }
+        .stat-bar {
+            height: 3px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+        .stat-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--gold));
+            transition: width 0.5s ease;
+            box-shadow: 0 0 6px var(--glow);
+        }
+
+        /* Agent Chat Log */
+        .chat-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            max-height: 300px;
+        }
+        .chat-log {
+            flex: 1;
+            overflow-y: auto;
+            scrollbar-width: none;
+            font-size: 0.6rem;
+            line-height: 1.6;
+        }
+        .chat-log::-webkit-scrollbar { display: none; }
+        .chat-msg {
+            margin-bottom: 8px;
+            padding: 5px 8px;
+            border-radius: 4px;
+            border-left: 2px solid var(--primary);
+            background: rgba(255,255,255,0.03);
+        }
+        .chat-msg.user-msg {
+            border-left-color: var(--gold);
+            text-align: right;
+            background: rgba(255,215,0,0.05);
+        }
+        .chat-speaker {
+            font-size: 0.5rem;
+            color: var(--primary);
+            letter-spacing: 0.15rem;
+            margin-bottom: 2px;
+        }
+        .user-msg .chat-speaker { color: var(--gold); }
+        .chat-time {
+            font-size: 0.45rem;
+            color: rgba(255,255,255,0.3);
+            margin-top: 2px;
+        }
+
+        /* File Attach */
+        .file-attach {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid var(--border);
+        }
+        .file-btn {
+            width: 100%;
+            padding: 6px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 4px;
+            color: rgba(255,255,255,0.8);
+            font-size: 0.6rem;
+            cursor: pointer;
+            letter-spacing: 0.1rem;
+            transition: all 0.2s;
+            font-family: 'Courier New', monospace;
+        }
+        .file-btn:hover {
+            background: rgba(255,255,255,0.12);
+            border-color: var(--gold);
+            color: var(--gold);
+            box-shadow: 0 0 8px rgba(255,215,0,0.3);
+        }
+        #file-input { display: none; }
+        .file-result {
+            margin-top: 4px;
+            font-size: 0.55rem;
+            color: rgba(255,255,255,0.5);
+            text-align: center;
+        }
+
+        /* ── CENTER PANEL ── */
+        .center-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        /* Neural Globe / Arc Reactor */
+        .reactor-wrap {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+        .reactor-container {
+            position: relative;
+            width: 340px;
+            height: 340px;
+        }
+
+        /* Orbital rings */
+        .orbit {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.08);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .orbit-1 { width: 320px; height: 320px; animation: spin 20s linear infinite; border-color: rgba(255,30,0,0.15); }
+        .orbit-2 { width: 270px; height: 270px; animation: spin 15s linear infinite reverse; border-color: rgba(0,191,255,0.15); }
+        .orbit-3 { width: 220px; height: 220px; animation: spin 10s linear infinite; border-color: rgba(255,215,0,0.12); }
+        @keyframes spin { from{transform:translate(-50%,-50%) rotate(0deg);} to{transform:translate(-50%,-50%) rotate(360deg);} }
+
+        /* Orbit dots */
+        .orbit-dot {
+            position: absolute;
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            top: -3px; left: calc(50% - 3px);
+        }
+        .orbit-1 .orbit-dot { background: var(--primary); box-shadow: 0 0 8px var(--primary); }
+        .orbit-2 .orbit-dot { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+        .orbit-3 .orbit-dot { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+        /* Neural SVG */
+        .neural-svg-wrap {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px; height: 200px;
+        }
+
+        /* Inner Arc Reactor Core */
+        .arc-core {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px; height: 80px;
+        }
+        .arc-housing {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 40% 35%, #1a1a2e, #050510);
+            border: 2px solid rgba(255,255,255,0.15);
+            box-shadow: 0 0 20px var(--glow), inset 0 0 15px rgba(0,0,0,0.8);
+            position: relative;
+            overflow: hidden;
+        }
+        /* Triangular segments like real arc reactor */
+        .arc-segment {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 0; height: 0;
+            transform-origin: 0 0;
+        }
+        .arc-inner-ring {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 0 10px var(--glow);
+        }
+        .arc-inner-ring-2 {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 40% 35%, rgba(255,255,255,0.15), transparent);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .arc-glow-core {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 18px; height: 18px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.95), var(--blue), transparent);
+            box-shadow: 0 0 15px var(--blue), 0 0 30px var(--blue);
+            animation: core-pulse 2s ease-in-out infinite;
+        }
+        @keyframes core-pulse {
+            0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 0.9; }
+            50% { transform: translate(-50%,-50%) scale(1.15); opacity: 1; }
+        }
+        /* Vein lines on housing */
+        .arc-vein {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 1px;
+            height: 30px;
+            background: linear-gradient(to bottom, transparent, var(--blue), transparent);
+            transform-origin: 0 0;
+            opacity: 0.4;
+        }
+
+        /* Listening indicator */
+        .listening-ring {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .listening-ring.active {
+            opacity: 1;
+            animation: listening-pulse 1s ease-in-out infinite;
+        }
+        @keyframes listening-pulse {
+            0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 0.8; }
+            50% { transform: translate(-50%,-50%) scale(1.2); opacity: 0.3; }
+        }
+
+        /* Status label */
+        .reactor-status {
+            text-align: center;
+            font-size: 0.55rem;
+            letter-spacing: 0.25rem;
+            color: rgba(255,255,255,0.4);
+            margin-top: 4px;
+        }
+        .reactor-status span {
+            color: var(--primary);
+            animation: blink 2s infinite;
+        }
+        @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+        /* Quick Commands */
+        .quick-cmds {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+        .qbtn {
+            padding: 7px 4px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 4px;
+            color: #ffffff;
+            font-size: 0.55rem;
+            letter-spacing: 0.08rem;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            transition: all 0.2s;
+            text-shadow: 0 0 8px rgba(255,255,255,0.4);
+        }
+        .qbtn:hover {
+            background: rgba(255,255,255,0.15);
+            border-color: var(--gold);
+            color: var(--gold);
+            box-shadow: 0 0 10px rgba(255,215,0,0.3);
+            transform: translateY(-1px);
+        }
+
+        /* ── RIGHT PANEL ── */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* Weather */
+        .weather-big {
+            text-align: center;
+            padding: 8px 0;
+        }
+        .weather-temp {
+            font-size: 2rem;
+            color: var(--gold);
+            font-weight: bold;
+            text-shadow: 0 0 15px var(--gold);
+        }
+        .weather-desc {
+            font-size: 0.6rem;
+            color: rgba(255,255,255,0.6);
+            letter-spacing: 0.1rem;
+        }
+        .weather-loc {
+            font-size: 0.5rem;
+            color: rgba(255,255,255,0.35);
+            margin-top: 2px;
+        }
+
+        /* Crypto */
+        .crypto-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.6rem;
+            margin-bottom: 5px;
+        }
+        .crypto-name { color: var(--gold); }
+        .crypto-price { color: rgba(255,255,255,0.8); }
+
+        /* Agents Grid */
+        .agents-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+        }
+        .agent-chip {
+            padding: 3px 5px;
+            border-radius: 3px;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.45rem;
+            letter-spacing: 0.05rem;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            color: rgba(255,255,255,0.7);
+            transition: all 0.3s;
+        }
+        .agent-chip.active {
+            border-color: var(--primary);
+            color: var(--primary);
+            box-shadow: 0 0 5px var(--glow);
+        }
+        .agent-dot {
+            width: 4px; height: 4px;
+            border-radius: 50%;
+            background: #00ff88;
+            box-shadow: 0 0 4px #00ff88;
+            animation: pulse-dot 2s infinite;
+            flex-shrink: 0;
+        }
+        .agent-dot.female { background: #ff69b4; box-shadow: 0 0 4px #ff69b4; }
+
+        /* Time */
+        .time-display {
+            text-align: center;
+            padding: 6px 0;
+        }
+        .time-big {
+            font-size: 1.6rem;
+            color: var(--primary);
+            font-weight: bold;
+            letter-spacing: 0.2rem;
+            text-shadow: 0 0 15px var(--glow);
+        }
+        .date-small {
+            font-size: 0.55rem;
+            color: rgba(255,255,255,0.4);
+            letter-spacing: 0.15rem;
+            margin-top: 2px;
+        }
+
+        /* ── FOOTER ── */
+        .footer {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 16px;
+            border-top: 1px solid var(--border);
+            font-size: 0.5rem;
+            color: rgba(255,255,255,0.3);
+        }
+        .footer-left { letter-spacing: 0.1rem; }
+        .footer-right {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .footer-right:hover { color: rgba(255,100,150,0.8); }
+
+        /* ── THEME SWITCHER ── */
+        .theme-bar {
+            position: fixed;
+            bottom: 40px;
+            left: 16px;
+            display: flex;
+            gap: 5px;
+            z-index: 100;
+        }
+        .tbtn {
+            padding: 4px 10px;
+            border-radius: 3px;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(0,0,0,0.6);
+            color: rgba(255,255,255,0.75);
+            font-size: 0.5rem;
+            letter-spacing: 0.1rem;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            transition: all 0.2s;
+        }
+        .tbtn:hover, .tbtn.active {
+            color: #ffffff;
+            border-color: #ffffff;
+            box-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        /* ── EASTER EGG MODAL ── */
+        .easter-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        .easter-modal.show { display: flex; }
+        .easter-text {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #ff69b4, #ff1493, #ff69b4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: easter-pulse 1.5s ease-in-out infinite;
+            letter-spacing: 0.3rem;
+            text-align: center;
+        }
+        .easter-sub {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.5);
+            margin-top: 16px;
+            letter-spacing: 0.3rem;
+        }
+        @keyframes easter-pulse {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .easter-close {
+            margin-top: 30px;
+            padding: 8px 24px;
+            border: 1px solid rgba(255,100,150,0.5);
+            background: transparent;
+            color: rgba(255,150,180,0.8);
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 0.6rem;
+            letter-spacing: 0.2rem;
+            border-radius: 4px;
+        }
+        .easter-close:hover { background: rgba(255,100,150,0.1); }
+
+        /* Morgan Stark subtitle override */
+        body.theme-morgan .header p::after {
+            content: ' ✨ I LOVE YOU 3000 ✨';
+            color: rgba(255,182,193,0.7);
+        }
+        body.theme-friday .header p::after {
+            content: ' — Fully Responsive Intelligent Digital Assistant Yeah';
+            font-size: 0.45rem;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+<!-- Stars -->
+<div class="stars" id="stars"></div>
+<div class="bg-grid"></div>
+
+<!-- Easter Egg Modal -->
+<div class="easter-modal" id="easter-modal">
+    <div class="easter-text">I LOVE YOU 3000</div>
+    <div class="easter-sub">— MORGAN STARK</div>
+    <button class="easter-close" onclick="document.getElementById('easter-modal').classList.remove('show')">CLOSE</button>
+</div>
+
+<!-- Hidden file input -->
+<input type="file" id="file-input" accept=".pdf,.txt,.docx,.png,.jpg">
+
+<div class="container">
+
+    <!-- ── HEADER ── -->
+    <div class="header">
+        <div class="header-accent"></div>
+        <h1>J.A.R.V.I.S</h1>
+        <p>JUST A RATHER VERY INTELLIGENT SYSTEM &nbsp;·&nbsp; BY ROUNIT RAJ</p>
+        <div class="header-status">
+            <div class="status-dot"></div>
+            <span class="status-text">SYSTEM ONLINE</span>
+            <div class="status-dot" style="background:#FFD700;box-shadow:0 0 6px #FFD700;"></div>
+            <span class="status-text">21/21 AGENTS</span>
+        </div>
+    </div>
+
+    <!-- ── LEFT PANEL ── -->
+    <div class="left-panel">
+
+        <!-- System Stats -->
+        <div class="panel">
+            <div class="panel-title">⚡ SYSTEM STATUS</div>
+            <div class="stat-row">
+                <span class="stat-label">CPU</span>
+                <span class="stat-val" id="cpu-val">—</span>
+            </div>
+            <div class="stat-bar"><div class="stat-bar-fill" id="cpu-bar" style="width:0%"></div></div>
+            <div class="stat-row">
+                <span class="stat-label">RAM</span>
+                <span class="stat-val" id="ram-val">—</span>
+            </div>
+            <div class="stat-bar"><div class="stat-bar-fill" id="ram-bar" style="width:0%"></div></div>
+            <div class="stat-row">
+                <span class="stat-label">BATTERY</span>
+                <span class="stat-val" id="bat-val">—</span>
+            </div>
+            <div class="stat-bar"><div class="stat-bar-fill" id="bat-bar" style="width:0%"></div></div>
+        </div>
+
+        <!-- Agent Chat Log -->
+        <div class="panel chat-panel">
+            <div class="panel-title">💬 COMMUNICATION LOG</div>
+            <div class="chat-log" id="chat-area"></div>
+            <!-- File Attach -->
+            <div class="file-attach">
+                <button class="file-btn" onclick="document.getElementById('file-input').click()">📎 ATTACH FILE / PDF</button>
+                <div class="file-result" id="file-result"></div>
+            </div>
+            <!-- Theme Switcher -->
+            <div style="margin-top:6px; border-top:1px solid var(--border); padding-top:8px;">
+                <div style="font-size:0.5rem; color:var(--gold); letter-spacing:0.15rem; margin-bottom:6px;">◈ THEME</div>
+                <div style="display:flex; flex-direction:column; gap:4px;">
+                    <button class="tbtn active" onclick="setTheme('combined', this)">◈ COMBINED</button>
+                    <button class="tbtn" onclick="setTheme('ironman', this)">🔴 IRON MAN</button>
+                    <button class="tbtn" onclick="setTheme('jarvis', this)">🔵 JARVIS</button>
+                    <button class="tbtn" onclick="setTheme('morgan', this)">🌸 MORGAN STARK</button>
+                    <button class="tbtn" onclick="setTheme('friday', this)">🟢 FRIDAY</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ── CENTER PANEL ── -->
+    <div class="center-panel">
+
+        <div class="reactor-wrap">
+            <div>
+                <div class="reactor-container" id="reactor">
+
+                    <!-- Orbital rings -->
+                    <div class="orbit orbit-1"><div class="orbit-dot"></div></div>
+                    <div class="orbit orbit-2"><div class="orbit-dot"></div></div>
+                    <div class="orbit orbit-3"><div class="orbit-dot"></div></div>
+
+                    <!-- Neural Network SVG -->
+                    <div class="neural-svg-wrap">
+                        <svg id="neural-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" width="200" height="200">
+                            <!-- Network lines -->
+                            <g id="nlines" stroke="rgba(0,191,255,0.25)" stroke-width="0.8" fill="none">
+                                <line x1="100" y1="10"  x2="160" y2="50"/>
+                                <line x1="160" y1="50"  x2="185" y2="110"/>
+                                <line x1="185" y1="110" x2="160" y2="165"/>
+                                <line x1="160" y1="165" x2="100" y2="185"/>
+                                <line x1="100" y1="185" x2="40"  y2="165"/>
+                                <line x1="40"  y1="165" x2="15"  y2="110"/>
+                                <line x1="15"  y1="110" x2="40"  y2="50"/>
+                                <line x1="40"  y1="50"  x2="100" y2="10"/>
+                                <!-- inner lines -->
+                                <line x1="100" y1="10"  x2="100" y2="50"/>
+                                <line x1="160" y1="50"  x2="130" y2="75"/>
+                                <line x1="185" y1="110" x2="150" y2="110"/>
+                                <line x1="160" y1="165" x2="130" y2="140"/>
+                                <line x1="100" y1="185" x2="100" y2="150"/>
+                                <line x1="40"  y1="165" x2="70"  y2="140"/>
+                                <line x1="15"  y1="110" x2="50"  y2="110"/>
+                                <line x1="40"  y1="50"  x2="70"  y2="75"/>
+                                <!-- cross lines -->
+                                <line x1="100" y1="50"  x2="130" y2="75"/>
+                                <line x1="130" y1="75"  x2="150" y2="110"/>
+                                <line x1="150" y1="110" x2="130" y2="140"/>
+                                <line x1="130" y1="140" x2="100" y2="150"/>
+                                <line x1="100" y1="150" x2="70"  y2="140"/>
+                                <line x1="70"  y1="140" x2="50"  y2="110"/>
+                                <line x1="50"  y1="110" x2="70"  y2="75"/>
+                                <line x1="70"  y1="75"  x2="100" y2="50"/>
+                            </g>
+                            <!-- Network nodes -->
+                            <g id="nnodes" fill="rgba(255,160,0,0.8)">
+                                <circle cx="100" cy="10"  r="3"/>
+                                <circle cx="160" cy="50"  r="2.5"/>
+                                <circle cx="185" cy="110" r="3"/>
+                                <circle cx="160" cy="165" r="2.5"/>
+                                <circle cx="100" cy="185" r="3"/>
+                                <circle cx="40"  cy="165" r="2.5"/>
+                                <circle cx="15"  cy="110" r="3"/>
+                                <circle cx="40"  cy="50"  r="2.5"/>
+                                <circle cx="100" cy="50"  r="2" fill="rgba(0,191,255,0.9)"/>
+                                <circle cx="130" cy="75"  r="2" fill="rgba(0,191,255,0.9)"/>
+                                <circle cx="150" cy="110" r="2" fill="rgba(0,191,255,0.9)"/>
+                                <circle cx="130" cy="140" r="2" fill="rgba(0,191,255,0.9)"/>
+                                <circle cx="100" cy="150" r="2" fill="rgba(0,191,255,0.9)"/>
+                                <circle cx="70"  cy="140" r="2" fill="rgba(0,191,255,0.9)"/>
+                                <circle cx="50"  cy="110" r="2" fill="rgba(0,191,255,0.9)"/>
+                                <circle cx="70"  cy="75"  r="2" fill="rgba(0,191,255,0.9)"/>
+                            </g>
+                            <!-- Moving neuron dots - multiple paths -->
+                            <circle id="n1" r="2.5" fill="rgba(255,160,0,0.95)" filter="url(#glow-orange)"/>
+                            <circle id="n2" r="2"   fill="rgba(0,220,255,0.95)" filter="url(#glow-blue)"/>
+                            <circle id="n3" r="2.5" fill="rgba(255,160,0,0.95)" filter="url(#glow-orange)"/>
+                            <circle id="n4" r="2"   fill="rgba(0,220,255,0.95)" filter="url(#glow-blue)"/>
+                            <circle id="n5" r="2"   fill="rgba(255,215,0,0.95)" filter="url(#glow-orange)"/>
+                            <circle id="n6" r="2"   fill="rgba(0,220,255,0.95)" filter="url(#glow-blue)"/>
+                            <defs>
+                                <filter id="glow-orange"><feGaussianBlur stdDeviation="1.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                                <filter id="glow-blue"><feGaussianBlur stdDeviation="1.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                            </defs>
+                        </svg>
+                    </div>
+
+                    <!-- Arc Reactor Core -->
+                    <div class="arc-core">
+                        <div class="arc-housing">
+                            <div class="arc-vein" style="transform:rotate(0deg) translateX(-0.5px)"></div>
+                            <div class="arc-vein" style="transform:rotate(45deg) translateX(-0.5px)"></div>
+                            <div class="arc-vein" style="transform:rotate(90deg) translateX(-0.5px)"></div>
+                            <div class="arc-vein" style="transform:rotate(135deg) translateX(-0.5px)"></div>
+                            <div class="arc-vein" style="transform:rotate(180deg) translateX(-0.5px)"></div>
+                            <div class="arc-vein" style="transform:rotate(225deg) translateX(-0.5px)"></div>
+                            <div class="arc-vein" style="transform:rotate(270deg) translateX(-0.5px)"></div>
+                            <div class="arc-vein" style="transform:rotate(315deg) translateX(-0.5px)"></div>
+                            <div class="arc-inner-ring"></div>
+                            <div class="arc-inner-ring-2"></div>
+                            <div class="arc-glow-core"></div>
+                        </div>
+                    </div>
+
+                    <!-- Listening ring -->
+                    <div class="listening-ring" id="listening-ring"></div>
+
+                </div>
+                <div class="reactor-status">
+                    <span id="jarvis-status">STANDBY</span> · NEURAL INTERFACE
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Commands -->
+        <div class="quick-cmds">
+            <button class="qbtn" onclick="sendCmd('weather')">🌤 WEATHER</button>
+            <button class="qbtn" onclick="sendCmd('tell me the news')">📰 NEWS</button>
+            <button class="qbtn" onclick="sendCmd('tell me a joke')">😄 JOKE</button>
+            <button class="qbtn" onclick="sendCmd('nasa today')">🚀 NASA</button>
+            <button class="qbtn" onclick="sendCmd('bitcoin price')">₿ CRYPTO</button>
+            <button class="qbtn" onclick="sendCmd('current weather')">📍 LOCATION</button>
+            <button class="qbtn" onclick="sendCmd('my stats')">🏆 STATS</button>
+            <button class="qbtn" onclick="sendCmd('agent status')">🤖 AGENTS</button>
+        </div>
+
+    </div>
+
+    <!-- ── RIGHT PANEL ── -->
+    <div class="right-panel">
+
+        <!-- Time -->
+        <div class="panel">
+            <div class="panel-title">🕐 TIME & DATE</div>
+            <div class="time-display">
+                <div class="time-big" id="clock">--:--</div>
+                <div class="date-small" id="date-display">---</div>
+            </div>
+        </div>
+
+        <!-- Weather -->
+        <div class="panel">
+            <div class="panel-title">🌦 WEATHER</div>
+            <div class="weather-big">
+                <div class="weather-temp" id="weather-temp">--°</div>
+                <div class="weather-desc" id="weather-desc">Loading...</div>
+                <div class="weather-loc" id="weather-loc">Jaipur, India</div>
+            </div>
+        </div>
+
+        <!-- Crypto -->
+        <div class="panel">
+            <div class="panel-title">💰 CRYPTO</div>
+            <div class="crypto-row">
+                <span class="crypto-name">BTC</span>
+                <span class="crypto-price" id="btc-price">—</span>
+            </div>
+            <div class="crypto-row">
+                <span class="crypto-name">ETH</span>
+                <span class="crypto-price" id="eth-price">—</span>
+            </div>
+            <div class="crypto-row">
+                <span class="crypto-name">DOGE</span>
+                <span class="crypto-price" id="doge-price">—</span>
+            </div>
+        </div>
+
+        <!-- Agents -->
+        <div class="panel" style="flex:1;">
+            <div class="panel-title">🤖 AGENT STATUS</div>
+            <div class="agents-grid" id="agents-grid">
+                <!-- filled by JS -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ── FOOTER ── -->
+    <div class="footer">
+        <div class="footer-left">ROUNIT RAJ &nbsp;·&nbsp; JAIPUR, INDIA &nbsp;·&nbsp; ALL SYSTEMS NOMINAL</div>
+        <div class="footer-right" onclick="easterEgg()" title="...">♥</div>
+    </div>
+
+</div>
+
+
+
+<script>
+    const API = "http://localhost:8000";
+    let isListening = false;
+    let isAwake = false;
+    const WAKE_PHRASE = "hello jarvis";
+
+    // ── AGENTS LIST ──────────────────────────────────
+    const AGENTS = [
+        {name:"JARVIS",  gender:"male"},   {name:"HERMES",   gender:"male"},
+        {name:"VULCAN",  gender:"male"},   {name:"ATHENA",   gender:"male"},
+        {name:"NEO",     gender:"male"},   {name:"ATLAS",    gender:"male"},
+        {name:"STORM",   gender:"male"},   {name:"JONATHAN", gender:"male"},
+        {name:"KRONOS",  gender:"male"},   {name:"ULTRON",   gender:"male"},
+        {name:"APOLLO",  gender:"male"},   {name:"ZEUS",     gender:"male"},
+        {name:"MERCURY", gender:"female"}, {name:"MIDAS",    gender:"female"},
+        {name:"EVA",     gender:"female"}, {name:"BHARAT",   gender:"female"},
+        {name:"AEGIS",   gender:"female"}, {name:"HELIOS",   gender:"female"},
+        {name:"ROXY",    gender:"female"}, {name:"IRIS",     gender:"female"},
+        {name:"NIKE",    gender:"female"},
+    ];
+
+    // ── STAR FIELD ───────────────────────────────────
+    function createStars() {
+        const container = document.getElementById('stars');
+        for (let i = 0; i < 120; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            const size = Math.random() * 2 + 0.5;
+            star.style.cssText = `
+                width:${size}px; height:${size}px;
+                top:${Math.random()*100}%;
+                left:${Math.random()*100}%;
+                animation-duration:${2+Math.random()*4}s;
+                animation-delay:${Math.random()*4}s;
+            `;
+            container.appendChild(star);
+        }
+    }
+
+    // ── MOVING NEURONS ────────────────────────────────
+    const NEURON_PATHS = [
+        // [x1,y1, x2,y2]  — matches SVG lines
+        [[100,10],[160,50],[185,110],[160,165],[100,185]],
+        [[100,185],[40,165],[15,110],[40,50],[100,10]],
+        [[100,50],[130,75],[150,110],[130,140],[100,150]],
+        [[100,150],[70,140],[50,110],[70,75],[100,50]],
+        [[160,50],[130,75],[100,50],[70,75],[40,50]],
+        [[185,110],[150,110],[100,150],[50,110],[15,110]],
+    ];
+
+    function animateNeurons() {
+        const neurons = ['n1','n2','n3','n4','n5','n6'];
+        neurons.forEach((id, idx) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const path = NEURON_PATHS[idx];
+            let seg = 0;
+            let progress = (idx * 0.18) % 1;
+
+            function step() {
+                const p1 = path[seg];
+                const p2 = path[(seg+1) % path.length];
+                progress += 0.012;
+                if (progress >= 1) {
+                    progress = 0;
+                    seg = (seg + 1) % path.length;
+                }
+                const x = p1[0] + (p2[0] - p1[0]) * progress;
+                const y = p1[1] + (p2[1] - p1[1]) * progress;
+                el.setAttribute('cx', x);
+                el.setAttribute('cy', y);
+                requestAnimationFrame(step);
+            }
+            step();
+        });
+    }
+
+    // ── THEME ────────────────────────────────────────
+    function setTheme(theme, btn) {
+        document.body.className = theme === 'combined' ? '' : `theme-${theme}`;
+        document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+    }
+
+    // ── EASTER EGG ───────────────────────────────────
+    function easterEgg() {
+        document.getElementById('easter-modal').classList.add('show');
+    }
+
+    // ── CLOCK ────────────────────────────────────────
+    function updateClock() {
+        const now = new Date();
+        const h = String(now.getHours()).padStart(2,'0');
+        const m = String(now.getMinutes()).padStart(2,'0');
+        const s = String(now.getSeconds()).padStart(2,'0');
+        document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+        const days = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+        const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+        document.getElementById('date-display').textContent =
+            `${days[now.getDay()]} · ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+    }
+
+    // ── CHAT LOG ─────────────────────────────────────
+    function addMsg(speaker, text, isUser=false) {
+        const log = document.getElementById('chat-area');
+        const div = document.createElement('div');
+        div.className = `chat-msg${isUser ? ' user-msg' : ''}`;
+        const time = new Date().toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'});
+        div.innerHTML = `<div class="chat-speaker">${speaker}</div>${text}<div class="chat-time">${time}</div>`;
+        log.appendChild(div);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    // ── SEND COMMAND ─────────────────────────────────
+    async function sendCmd(cmd) {
+        addMsg('YOU', cmd, true);
+        try {
+            const res = await fetch(`${API}/command`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({command: cmd})
+            });
+            const data = await res.json();
+            addMsg('JARVIS', data.response);
+        } catch {
+            addMsg('JARVIS', 'Connection error Sir!');
+        }
+    }
+
+    // ── SYSTEM STATS ─────────────────────────────────
+    async function loadSystemStats() {
+        try {
+            const r = await fetch(`${API}/api/system`);
+            const d = await r.json();
+            const cpu = d.cpu || 0;
+            const ram = d.ram || 0;
+            const bat = d.battery || 0;
+            document.getElementById('cpu-val').textContent = `${cpu}%`;
+            document.getElementById('cpu-bar').style.width = `${cpu}%`;
+            document.getElementById('ram-val').textContent = `${ram}%`;
+            document.getElementById('ram-bar').style.width = `${ram}%`;
+            document.getElementById('bat-val').textContent = `${bat}%`;
+            document.getElementById('bat-bar').style.width = `${bat}%`;
+        } catch {}
+    }
+
+    // ── WEATHER ──────────────────────────────────────
+    async function loadWeather() {
+        try {
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                const lat = pos.coords.latitude;
+                const lon = pos.coords.longitude;
+                const r = await fetch(`https://wttr.in/${lat},${lon}?format=3`);
+                const text = await r.text();
+                document.getElementById('weather-desc').textContent = text;
+                document.getElementById('weather-temp').textContent = '';
+                document.getElementById('weather-loc').textContent = '📍 GPS Location';
+            }, async () => {
+                // Fallback if GPS denied
+                const r = await fetch(`${API}/command`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({command: 'current weather'})
+                });
+                const d = await r.json();
+                document.getElementById('weather-desc').textContent = d.response;
+                document.getElementById('weather-loc').textContent = 'Auto-detected';
+            });
+        } catch {}
+    }
+
+    // ── CRYPTO ───────────────────────────────────────
+    async function loadCrypto() {
+        try {
+            const r = await fetch(`${API}/api/crypto`);
+            const d = await r.json();
+            if (d.BTC) document.getElementById('btc-price').textContent = `$${Number(d.BTC).toLocaleString()}`;
+            if (d.ETH) document.getElementById('eth-price').textContent = `$${Number(d.ETH).toLocaleString()}`;
+            if (d.DOGE) document.getElementById('doge-price').textContent = `$${Number(d.DOGE).toFixed(4)}`;
+        } catch {}
+    }
+
+    // ── AGENTS GRID ───────────────────────────────────
+    function renderAgents(activeAgent = 'JARVIS') {
+        const grid = document.getElementById('agents-grid');
+        grid.innerHTML = '';
+        AGENTS.forEach(a => {
+            const chip = document.createElement('div');
+            chip.className = `agent-chip${a.name === activeAgent ? ' active' : ''}`;
+            chip.innerHTML = `<div class="agent-dot${a.gender==='female'?' female':''}"></div>${a.name}`;
+            grid.appendChild(chip);
+        });
+    }
+
+    // ── FILE ATTACH ───────────────────────────────────
+    document.getElementById('file-input').addEventListener('change', async function() {
+        const file = this.files[0];
+        if (!file) return;
+        document.getElementById('file-result').textContent = `Reading: ${file.name}...`;
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            const base64 = e.target.result.split(',')[1];
+            try {
+                const res = await fetch(`${API}/command`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({command: `read file ${file.name} content: ${base64.substring(0,500)}`})
+                });
+                const data = await res.json();
+                addMsg('JARVIS', data.response);
+                document.getElementById('file-result').textContent = `✅ ${file.name}`;
+            } catch {
+                document.getElementById('file-result').textContent = `❌ Error reading file`;
+            }
+        };
+        reader.readAsDataURL(file);
+    });
+
+    // ── AGENT MESSAGE POLL ────────────────────────────
+    setInterval(async () => {
+        try {
+            const res = await fetch(`${API}/api/agent-message`);
+            const data = await res.json();
+            if (data.agent && data.message) {
+                addMsg(data.agent, data.message);
+                renderAgents(data.agent);
+            }
+        } catch {}
+    }, 500);
+
+    // Poll JARVIS awake status
+    setInterval(async () => {
+        try {
+            const r = await fetch(`${API}/api/status`);
+            const d = await r.json();
+            document.getElementById('jarvis-status').textContent = d.awake ? 'ONLINE' : 'STANDBY';
+            document.getElementById('listening-ring').className = d.awake ? 'listening-ring active' : 'listening-ring';
+        } catch {}
+    }, 1000);
+
+    // ── INIT ─────────────────────────────────────────
+    createStars();
+    animateNeurons();
+    updateClock();
+    setInterval(updateClock, 1000);
+    loadSystemStats();
+    loadWeather();
+    loadCrypto();
+    renderAgents();
+    setInterval(loadSystemStats, 5000);
+    setInterval(loadWeather, 300000);
+    setInterval(loadCrypto, 300000);
+
+    
+</script>
+
+</body>
+</html>

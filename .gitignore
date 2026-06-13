@@ -1,0 +1,15 @@
+config/.env
+config/credentials.json
+config/gmail_token.json
+config/calendar_token.json
+config/drive_token.json
+config/security/
+config/voice_profile.npy
+config/voice_config.json
+__pycache__/
+*.pyc
+*.pyo
+screenshots/
+logs/
+*.db
+.vscode/
